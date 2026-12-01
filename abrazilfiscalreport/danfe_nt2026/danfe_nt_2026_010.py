@@ -1528,14 +1528,19 @@ class DanfeNt2026010(xFPDF):
         return lines
 
     def _get_ibs_cbs_is_lines(self):
-        def total(tag):
-            return format_optional_number(self.ibscbs_tot, tag)
+        # No schema (TIBSCBSMonoTot) os valores ficam aninhados:
+        # gIBS/gIBSUF/vIBSUF, gIBS/gIBSMun/vIBSMun, gCBS/vCBS e gMono/v*Mono*.
+        def total(tag, *path):
+            node = self.ibscbs_tot
+            for name in path:
+                node = node.find(f"{URL}{name}") if node is not None else None
+            return format_optional_number(node, tag)
 
         lines = [
             [
-                ("VALOR DA CBS", total("vCBS")),
-                ("VALOR DO IBS UF", total("vIBSUF")),
-                ("VALOR DO IBS MUNICÍPIO", total("vIBSMun")),
+                ("VALOR DA CBS", total("vCBS", "gCBS")),
+                ("VALOR DO IBS UF", total("vIBSUF", "gIBS", "gIBSUF")),
+                ("VALOR DO IBS MUNICÍPIO", total("vIBSMun", "gIBS", "gIBSMun")),
                 (
                     "VALOR DO IMPOSTO SELETIVO",
                     format_optional_number(self.is_tot, "vIS"),
@@ -1548,10 +1553,10 @@ class DanfeNt2026010(xFPDF):
         if g_mono is not None:
             lines.append(
                 [
-                    ("VALOR DO IBS MONOFÁSICO", total("vIBSMono")),
-                    ("VALOR DA CBS MONOFÁSICA", total("vCBSMono")),
-                    ("VALOR DO IBS MONOFÁSICO POR RETENÇÃO", total("vIBSMonoReten")),
-                    ("VALOR DA CBS MONOFÁSICA POR RETENÇÃO", total("vCBSMonoReten")),
+                    ("VALOR DO IBS MONOFÁSICO", total("vIBSMono", "gMono")),
+                    ("VALOR DA CBS MONOFÁSICA", total("vCBSMono", "gMono")),
+                    ("VALOR DO IBS MONOFÁSICO POR RETENÇÃO", total("vIBSMonoReten", "gMono")),
+                    ("VALOR DA CBS MONOFÁSICA POR RETENÇÃO", total("vCBSMonoReten", "gMono")),
                 ]
             )
         return lines
